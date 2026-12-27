@@ -97,4 +97,11 @@ if(e.nodeType!=1||e.matches("script,.u"))return;if(e.tagName=="OPTION"&&!e.hasAt
 document.documentElement.lang=lang;if(ar)document.documentElement.dir="rtl";
 const lg=document.getElementById("lg");lg.textContent=ar?"Français":"العربية";lg.onclick=()=>{try{localStorage.lang=ar?"fr":"ar"}catch(e){}location.reload()};
 new MutationObserver(l=>l.forEach(m=>m.type=="characterData"?fix(m.target):m.addedNodes.forEach(fix))).observe(document.body,{subtree:true,childList:true,characterData:true});fix(document.body);
+</script><button id="bell" class="s" hidden style="position:fixed;bottom:calc(1rem + env(safe-area-inset-bottom,0px));left:1rem;right:1rem;width:auto;z-index:9">🔔 Nouveautés, toucher / جديد، اضغط هنا</button>
+<script>
+{const bell=document.getElementById("bell");let base=null,who=null;
+async function sig(){const a=await db.from("requests").select("id,job,status,offers(id,amount,status,last_by)").order("id",{ascending:false}).limit(50),b=await db.from("messages").select("id").order("id",{ascending:false}).limit(1);return a.error||b.error?null:JSON.stringify([a.data,b.data])}
+const old=load;load=async function(){bell.hidden=true;await old();who=uid;base=await sig()};
+bell.onclick=()=>load();
+setInterval(async()=>{if(!uid){bell.hidden=true;base=who=null;return}if(document.hidden)return;const id=uid,now=await sig();if(!now||id!==uid)return;if(who!==id||base===null){who=id;base=now}else if(now!==base&&bell.hidden){bell.hidden=false;if(navigator.vibrate)navigator.vibrate(200)}},15000)}
 </script></body></html>
