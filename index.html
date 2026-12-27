@@ -152,4 +152,25 @@ send.onclick=async()=>{const body=input.value.trim();if(!body)return;send.disabl
 refresh();timer=setInterval(refresh,5000)}
 chat=(k,o)=>{el("button","💬 Messages / الرسائل",k).onclick=()=>open(o.id,o.amount+" DH")};
 db.auth.onAuthStateChange(e=>{if(e=="SIGNED_OUT"){tab("n1");panel.textContent=""}})}
+</script><style>
+body:not(.mine) #app.cl>.lst,body.mine #app.cl>.hm{display:none}#app.cl>.no{display:none}#app select.no{display:none}
+.chips{display:flex;gap:.4rem;overflow-x:auto;padding:.2rem 0}.chips button{width:auto;flex:none;background:#8895a833;color:inherit}.chips button.on{background:#00C9B7;color:#101C2C}
+#app.cl input[type=number]{font-size:1.5rem;font-weight:700;text-align:center}#app.cl textarea{min-height:60px}
+body.home header{display:none}body.home:not(.prof) #in~p{display:none}body.home.mine header,body.home.msgs header,body.home.prof header{display:flex}
+</style><script>
+{const nav=$("nav"),n4=el("button","Mes demandes / طلباتي",nav);n4.id="n4";n4.hidden=true;nav.insertBefore(n4,$("n3"));
+n4.onclick=()=>{$("n1").click();document.body.classList.add("mine");n4.classList.add("on");$("n1").classList.remove("on");scrollTo(0,0)};
+nav.addEventListener("click",e=>{if(e.target!==n4){document.body.classList.remove("mine");n4.classList.remove("on");if(map)setTimeout(()=>map&&map.invalidateSize(),50)}});
+function arrange(){const box=$("app"),client=role=="client";box.classList.toggle("cl",client);document.body.classList.toggle("home",client);n4.hidden=!client;$("n1").textContent=client?"Accueil / الرئيسية":"Demandes / الطلبات";if(!client)return;
+const kids=[...box.children],heads=kids.filter(e=>e.tagName=="H2"),start=kids.indexOf(heads[1]);if(start<0)return;kids.forEach((e,i)=>e.classList.add(i<start?"hm":"lst"));
+const sel=box.querySelector(":scope>select"),price=box.querySelector(":scope>input[type=number]"),city=box.querySelector(":scope>input:not([type])"),files=[...box.querySelectorAll(":scope>input[type=file]")],pics=files.find(f=>f.multiple),voice=files.find(f=>!f.multiple);
+if(!sel||!price||!city||box.querySelector(".chips"))return;heads[0].textContent="Quel artisan ? / أي حرفي تريد؟";
+const chips=document.createElement("div");chips.className="chips hm";sel.before(chips);sel.classList.add("no");
+[...sel.options].forEach((o,i)=>{const b=el("button",o.textContent,chips,i?"":"on");b.onclick=()=>{sel.value=o.value;sel.dispatchEvent(new Event("change"));for(const x of chips.children)x.classList.toggle("on",x==b)}});
+city.before(price);
+if(voice&&navigator.mediaDevices&&window.MediaRecorder)voice.classList.add("no");
+if(pics){pics.classList.add("no");const label=pics.previousElementSibling;label.classList.add("no");const b=document.createElement("button");b.className="hm";b.textContent="📷 Photos";pics.after(b);b.onclick=()=>pics.click();pics.onchange=()=>b.textContent="📷 "+pics.files.length}
+for(const p of box.querySelectorAll(":scope>p.hm"))if(!p.textContent.startsWith("👷"))p.classList.add("no");
+const pub=box.querySelector(":scope>button.s.hm");if(pub)pub.textContent="Trouver un artisan / ابحث عن حرفي"}
+const previous=load;load=async function(){await previous();arrange()}}
 </script></body></html>
