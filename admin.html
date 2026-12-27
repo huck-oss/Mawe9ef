@@ -17,6 +17,9 @@ el("h2","Litiges",box);if(!data.disputes.length)el("div","Aucun",box);
 for(const r of data.disputes){const k=el("div",r.category+" ("+r.city+") "+r.amount+" DH : "+r.description,box,"c");
 el("button","Travail validé",k).onclick=()=>confirm("Valider et créer la commission ?")&&act("dispute",{id:r.id,done:true});
 el("button","Renvoyer au client",k).onclick=()=>act("dispute",{id:r.id,done:false})}
+el("h2","Professionnels à vérifier",box);const pros=await db.rpc("admin_pros");if(pros.error)say(pros.error.message);
+for(const p of pros.data||[]){const k=el("div","",box,"c");el("b",p.full_name+(p.verified?" ✓":""),k);el("div",(p.trade||"métier manquant")+", "+(p.city||"ville manquante")+", "+(p.phone||"téléphone manquant"),k);
+el("button",p.verified?"Retirer la validation":"Valider",k).onclick=async()=>{if(!confirm("Confirmer ?"))return;const x=await db.rpc("admin_verify",{p:p.id,v:!p.verified});x.error?say(x.error.message):load()}}
 el("h2","Comptes",box);for(const u of data.users){const k=el("div","",box,"c");el("b",u.full_name||"Sans nom",k);el("div",u.role+" "+u.phone+(u.suspended?" (suspendu)":""),k);
 el("button",u.suspended?"Réactiver":"Suspendre",k).onclick=()=>confirm("Confirmer ?")&&act("suspend",{id:u.id,value:!u.suspended});
 if(Number(u.due)>0){el("div","Doit "+u.due+" DH",k);el("button","Marquer réglé",k).onclick=()=>{const reference=prompt("Référence du paiement reçu");if(reference)act("settle",{id:u.id,reference})}}}}
