@@ -19,7 +19,7 @@ h2{font-size:1.15rem;margin:1.5rem 0 .6rem}input,select,textarea{background:Fiel
 <button class="s" id="signup">Créer mon compte / إنشاء حساب</button></div>
 <div id="in" hidden><h2>Mon profil / حسابي</h2><p id="who"></p>
 <input id="pname" placeholder="Nom / الاسم"><input id="phone" type="tel" placeholder="Téléphone / الهاتف">
-<button id="save">Enregistrer / حفظ</button><button class="s" id="logout">Se déconnecter / خروج</button></div>
+<div id="proz" hidden><input id="trade" placeholder="Métier / المهنة"><input id="pcity" placeholder="Ville / المدينة"><p id="vstat"></p></div><button id="save">Enregistrer / حفظ</button><button class="s" id="logout">Se déconnecter / خروج</button></div>
 <div id="nav" class="tabs"><button id="n1" class="on">Demandes / الطلبات</button><button id="n2">Profil / حسابي</button></div>
 <div id="app" hidden></div>
 <div id="new" hidden><input id="np" type="password" placeholder="Nouveau mot de passe / كلمة سر جديدة"><button id="setp">Changer / تغيير</button></div>
@@ -73,7 +73,7 @@ const mine=r.offers[0];if(role=="pro"&&r.status=="open"&&(!mine||mine.status=="o
 if(!q.data.length)el("p","Aucune demande / لا توجد طلبات",box)}
 async function show(user){if(user&&user.id===uid)return;uid=user?user.id:null;$("out").hidden=!!user;$("in").hidden=!user;$("app").hidden=!user;$("app").textContent="";if(!user)return;
 const{data,error}=await db.from("profiles").select("*").eq("id",user.id).single();if(error)return say(error.message);
-$("who").textContent=user.email+" : "+(data.role=="pro"?"Professionnel / حرفي":"Client / زبون");$("pname").value=data.full_name;$("phone").value=data.phone;role=data.role;load()}
+$("who").textContent=user.email+" : "+(data.role=="pro"?"Professionnel / حرفي":"Client / زبون");$("pname").value=data.full_name;$("phone").value=data.phone;role=data.role;$("proz").hidden=role!="pro";$("trade").value=data.trade||"";$("pcity").value=data.city||"";$("vstat").textContent=data.verified?"✓ Compte vérifié / حساب موثق":"En attente de validation : remplissez nom, téléphone, métier et ville. / في انتظار التأكيد";load()}
 db.auth.onAuthStateChange((e,s)=>{if(e=="PASSWORD_RECOVERY")$("new").hidden=false;setTimeout(()=>show(s&&s.user),0)});
 function on(id,fn){$(id).onclick=async()=>{$(id).disabled=true;say("…");try{const{error}=await fn();say(error?error.message:"✓ OK")}catch(e){say(e.message)}$(id).disabled=false}}
 on("login",()=>db.auth.signInWithPassword({email:v("email"),password:$("pass").value}));
@@ -82,6 +82,6 @@ const r=await db.auth.signUp({email:v("email"),password:$("pass").value,options:
 if(!r.error&&!r.data.session){setTimeout(()=>say("Vérifiez votre e-mail pour confirmer / تحقق من بريدك"),0)}return r});
 on("forgot",()=>db.auth.resetPasswordForEmail(v("email"),{redirectTo:here}));
 on("setp",async()=>{const r=await db.auth.updateUser({password:$("np").value});if(!r.error)$("new").hidden=true;return r});
-on("save",()=>db.from("profiles").update({full_name:v("pname"),phone:v("phone")}).eq("id",uid));
+on("save",async()=>{const d={full_name:v("pname"),phone:v("phone")};if(role=="pro"){d.trade=v("trade");d.city=v("pcity")}const r=await db.from("profiles").update(d).eq("id",uid);if(!r.error){uid=null;const u=await db.auth.getUser();await show(u.data.user)}return r});
 on("logout",()=>db.auth.signOut());
 </script></body></html>
