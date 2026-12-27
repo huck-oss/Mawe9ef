@@ -23,11 +23,12 @@ h2{font-size:1.15rem;margin:1.5rem 0 .6rem}input,select,textarea{background:Fiel
 <p style="text-align:center"><a href="legal.html" style="color:inherit">Conditions et confidentialité / الشروط والخصوصية</a></p>
 <div id="nav" class="tabs"><button id="n1" class="on">Demandes / الطلبات</button><button id="n2">Profil / حسابي</button></div>
 <div id="app" hidden></div>
+<div id="chat"></div>
 <div id="new" hidden><input id="np" type="password" placeholder="Nouveau mot de passe / كلمة سر جديدة"><button id="setp">Changer / تغيير</button></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
 const db=supabase.createClient("https://njiynoivworpdmrmornk.supabase.co","sb_publishable_bxKyIB4_6fM0el4p7EzfPQ_M1MVT-SN");
-const $=id=>document.getElementById(id),say=t=>$("msg").textContent=nice(t),v=id=>$(id).value.trim(),here=location.origin+location.pathname;
+const $=id=>document.getElementById(id),say=t=>{$("msg").textContent=nice(t);clearTimeout(window.mt);if(t!=="…")window.mt=setTimeout(()=>$("msg").textContent="",5000)},v=id=>$(id).value.trim(),here=location.origin+location.pathname;
 let uid=null,role="",seq=0;
 function nice(t){const m=[["Invalid login","E-mail ou mot de passe incorrect / معلومات خاطئة"],["not confirmed","Confirmez d’abord votre e-mail / أكد بريدك"],["rate limit","Trop d’essais, réessayez plus tard / حاول لاحقا"],["already registered","Ce compte existe déjà / الحساب موجود"],["fetch","Pas de connexion internet / لا يوجد اتصال"]].find(x=>t.includes(x[0]));return m?m[1]:t}
 function pick(a,b,cls,on){$(a).classList.add("on");$(b).classList.remove("on");if(cls)cls.el.classList.toggle(cls.name,on)}
@@ -77,7 +78,7 @@ avail.onclick=async()=>{if(!me.available)return share({available:true});const r=
 setInterval(()=>{if(uid&&role=="pro"&&me.available&&!document.hidden)share()},60000);
 async function load(){const n=++seq;const q=await db.from("requests").select("*, offers(*)").order("id",{ascending:false}).limit(50);if(n!==seq)return;if(q.error)return say(q.error.message);
 const box=$("app");box.textContent="";if(role=="pro")paint();
-if(role=="client"){el("h2","Nouvelle demande / طلب جديد",box);const c=el("select","",box);["Plombier / سباك","Électricien / كهربائي","Menuisier / نجار","Peintre / صباغ","Maçon / بناء","Jardinier / بستاني","Climatisation / تكييف"].forEach(x=>el("option",x,c));const spot=makeMap(box,c);
+if(role=="client"){el("h2","Nouvelle demande / طلب جديد",box);const c=el("select","",box);["Plombier / سباك","Électricien / كهربائي","Menuisier / نجار","Peintre / صباغ","Maçon / بناء","Jardinier / بستاني","Climatisation / تكييف"].forEach(x=>el("option",x,c));const spot=makeMap(box,c);const mp=box.querySelector(".map");if(mp){box.prepend(mp);map.invalidateSize()}
 const city=field(box,"Ville / المدينة"),d=field(box,"Problème / المشكل","area"),p=field(box,"Votre prix (DH) / الثمن","number");
 let voice=null,R=null;
 const mic=el("button","🎤 Enregistrer / سجل صوتك",box),file=el("input","",box),pl=el("audio","",box);file.type="file";file.accept="audio/*";pl.controls=true;pl.hidden=true;
@@ -128,4 +129,27 @@ async function sig(){const a=await db.from("requests").select("id,job,status,off
 const old=load;load=async function(){bell.hidden=true;await old();who=uid;base=await sig()};
 bell.onclick=()=>load();
 setInterval(async()=>{if(!uid){bell.hidden=true;base=who=null;return}if(document.hidden)return;const id=uid,now=await sig();if(!now||id!==uid)return;if(who!==id||base===null){who=id;base=now}else if(now!==base&&bell.hidden){bell.hidden=false;if(navigator.vibrate)navigator.vibrate(200)}},15000)}
+</script><style>
+#in:not([hidden])~#nav{position:fixed;left:0;right:0;bottom:0;margin:auto;max-width:34rem;z-index:1000;background:Canvas;padding:.4rem .5rem calc(.4rem + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 10px #0003}
+#nav button{font-size:.85rem}body{padding-bottom:6rem}#bell{bottom:calc(5rem + env(safe-area-inset-bottom,0px))!important}
+body:not(.msgs) #chat,#in[hidden]~#chat{display:none}body.msgs #app,body.msgs #in{display:none}
+#app>.map{height:48vh;margin:0 -1rem;border-radius:0}#app>.map+h2{position:relative;z-index:500;margin:-24px -1rem .6rem;padding:1rem;border-radius:22px 22px 0 0;background:Canvas}
+.bub{max-width:80%;padding:.5rem .8rem;margin:.3rem 0;border-radius:14px;background:#8895a833;width:fit-content;white-space:pre-wrap;overflow-wrap:anywhere}.bub.me{margin-inline-start:auto;background:#00C9B7;color:#101C2C}.bub small{display:block;opacity:.7}
+</style><script>
+{const panel=$("chat"),nav=$("nav"),n3=el("button","Messages / الرسائل",nav);nav.insertBefore(n3,$("n2"));n3.id="n3";
+let current=null,timer=null,ticket=0;
+function tab(name){clearInterval(timer);ticket++;document.body.classList.toggle("prof",name=="n2");document.body.classList.toggle("msgs",name=="n3");for(const id of ["n1","n2","n3"])$(id).classList.toggle("on",id==name);if(name=="n1"&&map)setTimeout(()=>map&&map.invalidateSize(),50);scrollTo(0,0)}
+$("n1").onclick=()=>tab("n1");$("n2").onclick=()=>tab("n2");n3.onclick=()=>{tab("n3");list()};
+const title=o=>(o.requests?o.requests.category+" ("+o.requests.city+")":"")+" · "+o.amount+" DH";
+async function list(){const t=ticket,q=await db.from("offers").select("id,amount,status,requests(category,city)").order("id",{ascending:false}).limit(50);if(t!==ticket)return;if(q.error)return say(q.error.message);panel.textContent="";el("h2","Messages / الرسائل",panel);
+if(!q.data.length)el("p","Aucune conversation. Elle commence après une offre. / لا توجد محادثات",panel);
+for(const o of q.data)el("button",title(o),panel,"c").onclick=()=>open(o.id,title(o))}
+function open(id,name){tab("n3");const t=ticket,who=uid;current=id;panel.textContent="";el("button","← Retour / رجوع",panel).onclick=()=>{tab("n3");list()};el("h2",name,panel);
+const box=el("div","",panel,"u"),input=field(panel,"Message / رسالة"),send=el("button","Envoyer / أرسل",panel,"s");let last="";
+async function refresh(){if(t!==ticket||uid!==who)return clearInterval(timer);if(document.hidden)return;const q=await db.from("messages").select("*").eq("offer_id",id).order("id",{ascending:false}).limit(100);if(t!==ticket||q.error)return;const key=q.data.length?q.data[0].id:0;if(key===last)return;last=key;box.textContent="";
+for(const m of q.data.slice().reverse()){const b=el("div",m.body,box,"bub"+(m.sender==uid?" me":""));el("small",new Date(m.created_at).toLocaleTimeString("fr-MA",{hour:"2-digit",minute:"2-digit"}),b)}send.scrollIntoView({block:"nearest"})}
+send.onclick=async()=>{const body=input.value.trim();if(!body)return;send.disabled=true;const x=await db.from("messages").insert({offer_id:id,body});send.disabled=false;if(x.error)return say(x.error.message);input.value="";refresh()};
+refresh();timer=setInterval(refresh,5000)}
+chat=(k,o)=>{el("button","💬 Messages / الرسائل",k).onclick=()=>open(o.id,o.amount+" DH")};
+db.auth.onAuthStateChange(e=>{if(e=="SIGNED_OUT"){tab("n1");panel.textContent=""}})}
 </script></body></html>
