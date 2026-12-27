@@ -1,0 +1,24 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin Ma.Wa9ef</title>
+<style>:root{color-scheme:light dark}body{max-width:32rem;margin:auto;padding:1rem;font:16px/1.5 system-ui,sans-serif}button{font:inherit;min-height:44px;margin:.3rem .3rem 0 0;padding:.4rem .9rem;border:0;border-radius:10px;background:#00C9B7;color:#101C2C;font-weight:700}.c{border:1px solid #8895a8;border-radius:14px;padding:.8rem;margin:.6rem 0}#msg{position:sticky;top:0;background:Canvas}</style></head><body>
+<h1>Admin Ma.Wa9ef</h1><p id="msg" role="status">Chargement…</p><div id="box"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+<script>
+const db=supabase.createClient("https://njiynoivworpdmrmornk.supabase.co","sb_publishable_bxKyIB4_6fM0el4p7EzfPQ_M1MVT-SN");
+const box=document.getElementById("box"),say=t=>document.getElementById("msg").textContent=t;
+function el(tag,text,p,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;p.append(e);return e}
+async function act(action,d){const{error}=await db.rpc("admin_do",{action,d});if(error)return say(error.message);load()}
+async function load(){const{data,error}=await db.rpc("admin_data");box.textContent="";
+if(error){say("Accès refusé. Connectez-vous d’abord avec le compte administrateur.");el("button","Aller à la connexion",box).onclick=()=>location.href="./";return}
+say("");el("button","Actualiser",box).onclick=load;
+el("h2","Statistiques",box);for(const[k,v]of Object.entries(data.stats))el("div",k.replace("_"," ")+" : "+v,box);
+const s=data.settings;el("h2","Réglages",box);el("div","Commission "+s.rate+" %, plafond "+s.ceiling+" DH",box);
+el("button","Modifier",box).onclick=()=>{const rate=prompt("Taux en %",s.rate),ceiling=rate&&prompt("Plafond en DH",s.ceiling);if(ceiling)act("settings",{rate,ceiling})};
+el("h2","Litiges",box);if(!data.disputes.length)el("div","Aucun",box);
+for(const r of data.disputes){const k=el("div",r.category+" ("+r.city+") "+r.amount+" DH : "+r.description,box,"c");
+el("button","Travail validé",k).onclick=()=>confirm("Valider et créer la commission ?")&&act("dispute",{id:r.id,done:true});
+el("button","Renvoyer au client",k).onclick=()=>act("dispute",{id:r.id,done:false})}
+el("h2","Comptes",box);for(const u of data.users){const k=el("div","",box,"c");el("b",u.full_name||"Sans nom",k);el("div",u.role+" "+u.phone+(u.suspended?" (suspendu)":""),k);
+el("button",u.suspended?"Réactiver":"Suspendre",k).onclick=()=>confirm("Confirmer ?")&&act("suspend",{id:u.id,value:!u.suspended});
+if(Number(u.due)>0){el("div","Doit "+u.due+" DH",k);el("button","Marquer réglé",k).onclick=()=>{const reference=prompt("Référence du paiement reçu");if(reference)act("settle",{id:u.id,reference})}}}}
+load();
+</script></body></html>
