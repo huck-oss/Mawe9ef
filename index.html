@@ -32,6 +32,14 @@ function job(k,r,o){el("b",["Réservé / محجوز","Travail commencé / بدأ
 const go=(label,problem)=>{el("button",label,k,"s").onclick=()=>act(db.rpc("advance",{f:o.id,s:r.job,problem}))};
 if(role=="pro"&&r.job<2)go(r.job?"J’ai terminé / أنهيت العمل":"Je commence / بدأت العمل",false);
 if(role=="client"&&r.job==2){go("Confirmer le travail / أؤكد",false);go("Signaler un problème / مشكل",true)}}
+function chat(k,o){const box=el("div","",k);el("button","💬 Messages / الرسائل",box).onclick=open;const list=el("div","",box);
+async function open(){const q=await db.from("messages").select("*").eq("offer_id",o.id).order("id",{ascending:false}).limit(100);if(q.error)return say(q.error.message);list.textContent="";
+for(const m of q.data.reverse())el("p",(m.sender==uid?"Moi / أنا":"Autre / الآخر")+" ("+new Date(m.created_at).toLocaleString("fr-MA")+") : "+m.body,list);
+const i=field(list,"Message / رسالة");el("button","Envoyer / أرسل",list).onclick=async e=>{const body=i.value.trim();if(!body)return;e.target.disabled=true;const x=await db.from("messages").insert({offer_id:o.id,body});if(x.error){e.target.disabled=false;return say(x.error.message)}open()}}}
+async function review(k,r){const box=el("div","",k),q=await db.from("reviews").select("*").eq("request_id",r.id);if(q.error)return;
+if(q.data.length)return el("p","★ "+q.data[0].rating+"/5 "+q.data[0].comment,box);if(role!="client")return;
+const n=el("select","",box);[5,4,3,2,1].forEach(v=>el("option",v+" ★",n).value=v);const c=field(box,"Votre avis / رأيك");
+el("button","Noter / قيّم",box,"s").onclick=()=>act(db.from("reviews").insert({request_id:r.id,rating:+n.value,comment:c.value.trim()}))}
 async function load(){const q=await db.from("requests").select("*, offers(*)").order("id",{ascending:false}).limit(50);if(q.error)return say(q.error.message);
 const box=$("app");box.textContent="";
 if(role=="client"){el("h2","Nouvelle demande / طلب جديد",box);const c=el("select","",box);["Plombier / سباك","Électricien / كهربائي","Menuisier / نجار","Peintre / صباغ","Maçon / بناء","Jardinier / بستاني","Climatisation / تكييف"].forEach(x=>el("option",x,c));
@@ -47,7 +55,7 @@ const row={category:c.value,city:town,description:text,price};if(path)row.audio=
 if(role=="pro"){const m=await db.from("commissions").select("*");if(m.data){const due=m.data.filter(x=>!x.settled_at).reduce((a,x)=>a+Number(x.fee),0);el("h2","Commission due / العمولة : "+due.toFixed(2)+" DH",box);for(const x of m.data)el("div",x.price+" DH → "+x.fee+" DH"+(x.settled_at?" ✓":""),box)}}
 el("h2","Demandes / الطلبات",box);el("button","Actualiser / تحديث",box).onclick=load;
 for(const r of q.data){const k=el("div","",box,"c");el("b",r.category+" ("+r.city+")",k);el("p",r.description,k);if(r.audio){const a=el("audio","",k);a.controls=true;db.storage.from("audio").createSignedUrl(r.audio,3600).then(x=>{if(x.data)a.src=x.data.signedUrl})}el("div","Prix du client / ثمن الزبون : "+r.price+" DH",k);
-for(const o of r.offers){el("hr","",k);el("b",o.amount+" DH",k);for(const h of o.history)el("div",(h.by=="pro"?"Pro":"Client")+" : "+h.amount+" DH",k);
+for(const o of r.offers){el("hr","",k);el("b",o.amount+" DH",k);if(role=="client"){const n=el("div","",k);db.rpc("pro_rating",{p:o.pro_id}).then(x=>{if(x.data)n.textContent="★ "+x.data})}chat(k,o);if(o.status=="accepted"&&r.job==3)review(k,r);for(const h of o.history)el("div",(h.by=="pro"?"Pro":"Client")+" : "+h.amount+" DH",k);
 if(o.status=="accepted"){el("p","✓ Accord / تم الاتفاق",k);const t=el("p","",k);job(k,r,o);db.rpc("contact",{f:o.id}).then(x=>t.textContent=x.data||"")}
 else if(o.status!="open")el("p","Offre fermée / العرض مغلق",k);
 else if(role=="client"){if(o.last_by=="pro"){el("button","Accepter / قبول",k).onclick=()=>act(db.rpc("answer",{f:o.id,a:0}));money(k,"Contre-proposer / اقترح ثمنا",a=>act(db.rpc("answer",{f:o.id,a})))}else el("p","En attente du pro / في انتظار الحرفي",k);el("button","Refuser / رفض",k).onclick=()=>act(db.rpc("answer",{f:o.id,a:-1}))}}
