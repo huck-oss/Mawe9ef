@@ -94,7 +94,7 @@ if(role=="pro"){const m=await db.from("commissions").select("*");if(m.data){cons
 if(n!==seq)return;
 el("h2","Demandes / الطلبات",box);el("button","Actualiser / تحديث",box).onclick=load;
 for(const r of q.data){const k=el("div","",box,"c");el("b",r.category+" ("+r.city+")",k);el("p",r.description,k,"u");if(role=="pro"&&r.lat!=null&&me.lat!=null)el("div","📍 ≈ "+km(me,r)+" km",k);for(const name of r.photos||[]){const im=el("img","",k,"ph");im.alt="Photo";db.storage.from("photos").createSignedUrl(name,3600).then(x=>{if(x.data)im.src=x.data.signedUrl})}if(r.audio){const a=el("audio","",k);a.controls=true;db.storage.from("audio").createSignedUrl(r.audio,3600).then(x=>{if(x.data)a.src=x.data.signedUrl})}el("div","Prix du client / ثمن الزبون : "+r.price+" DH",k);
-for(const o of r.offers){el("hr","",k);el("b",o.amount+" DH",k);if(role=="client"){const n=el("div","",k);db.rpc("pro_rating",{p:o.pro_id}).then(x=>{if(x.data)n.textContent="★ "+x.data})}chat(k,o);if(o.status=="accepted"&&r.job==3)review(k,r);for(const h of o.history)el("div",(h.by=="pro"?"Pro":"Client")+" : "+h.amount+" DH",k);
+for(const o of r.offers){el("hr","",k);el("b",o.amount+" DH",k);if(role=="client"){card(k,o.pro_id);const n=el("div","",k);db.rpc("pro_rating",{p:o.pro_id}).then(x=>{if(x.data)n.textContent="★ "+x.data})}chat(k,o);if(o.status=="accepted"&&r.job==3)review(k,r);for(const h of o.history)el("div",(h.by=="pro"?"Pro":"Client")+" : "+h.amount+" DH",k);
 if(o.status=="accepted"){el("p","✓ Accord / تم الاتفاق",k);const t=el("p","",k);job(k,r,o);db.rpc("contact",{f:o.id}).then(x=>t.textContent=x.data||"")}
 else if(o.status!="open")el("p","Offre fermée / العرض مغلق",k);
 else if(role=="client"){if(o.last_by=="pro"){el("button","Accepter / قبول",k).onclick=()=>act(db.rpc("answer",{f:o.id,a:0}));money(k,"Contre-proposer / اقترح ثمنا",a=>act(db.rpc("answer",{f:o.id,a})))}else el("p","En attente du pro / في انتظار الحرفي",k);el("button","Refuser / رفض",k).onclick=()=>act(db.rpc("answer",{f:o.id,a:-1}))}}
@@ -210,4 +210,15 @@ else el("div",tr("Offre envoyée / تم إرسال العرض"),c);
 L.marker(at,{icon:L.divIcon({html:won?"🏠":"🙋",className:"pin",iconSize:[40,40]})}).bindPopup(c).addTo(map)}
 if(target){if(here)map.fitBounds([here,target],{padding:[50,50],maxZoom:14});else map.setView(target,13)}}
 const previous=load;load=async function(){await previous();await proMap()}}
+</script><script>
+function card(k,id){const box=el("div","",k),btn=el("button","👷 Voir le profil / الملف الشخصي",box),out=el("div","",box,"u");
+btn.onclick=async()=>{if(out.textContent||out.children.length){out.textContent="";return}const x=await db.rpc("pro_card",{p:id});if(x.error)return say(x.error.message);const d=x.data;if(!d)return say("Profil non disponible / الملف غير متاح");
+el("b",d.name+" · "+d.trade+" ("+d.city+")",out);el("p",d.bio,out);if(d.tarif)el("p","💰 "+d.tarif,out);
+for(const n of d.gallery){const im=el("img","",out,"ph");im.alt="Photo";db.storage.from("photos").createSignedUrl(n,3600).then(y=>{if(y.data)im.src=y.data.signedUrl})}}}
+{const z=$("proz"),bio=el("textarea","",z),tarif=el("input","",z),label=el("p","📷 Mes réalisations (4 max) / أعمالي",z),files=el("input","",z),save=el("button","Enregistrer ma présentation / حفظ التعريف",z);
+bio.placeholder="Présentez votre travail / عرف بعملك";bio.maxLength=500;tarif.placeholder="Tarif indicatif / الثمن التقريبي";tarif.maxLength=100;files.type="file";files.accept="image/*";files.multiple=true;
+let filled=null;const previous=load;load=async function(){if(role=="pro"&&filled!==uid){filled=uid;bio.value=me.bio||"";tarif.value=me.tarif||""}await previous()};
+save.onclick=async()=>{save.disabled=true;say("…");try{const d={bio:bio.value.trim(),tarif:tarif.value.trim()};
+if(files.files.length){d.gallery=[];for(const f of [...files.files].slice(0,4)){const n=uid+"/"+crypto.randomUUID()+".jpg",up=await db.storage.from("photos").upload(n,await shrink(f),{contentType:"image/jpeg"});if(up.error)throw up.error;d.gallery.push(n)}}
+const r=await db.from("profiles").update(d).eq("id",uid);if(r.error)throw r.error;Object.assign(me,d);files.value="";say("✓ OK")}catch(e){say(e.message||"Erreur")}save.disabled=false}}
 </script></body></html>
