@@ -134,7 +134,7 @@ setInterval(async()=>{if(!uid){bell.hidden=true;base=who=null;return}if(document
 #nav button{font-size:.85rem}body{padding-bottom:6rem}#bell{bottom:calc(5rem + env(safe-area-inset-bottom,0px))!important}
 body:not(.msgs) #chat,#in[hidden]~#chat{display:none}body.msgs #app,body.msgs #in{display:none}
 .pro-map>.map{height:45vh}#app>.map{height:48vh;margin:0 -1rem;border-radius:0}#app>.map+h2{position:relative;z-index:500;margin:-24px -1rem .6rem;padding:1rem;border-radius:22px 22px 0 0;background:Canvas}
-.bub{max-width:80%;padding:.5rem .8rem;margin:.3rem 0;border-radius:14px;background:#8895a833;width:fit-content;white-space:pre-wrap;overflow-wrap:anywhere}.bub.me{margin-inline-start:auto;background:#00C9B7;color:#101C2C}.bub small{display:block;opacity:.7}
+.bub{max-width:80%;padding:.5rem .8rem;margin:.3rem 0;border-radius:14px;background:#8895a833;width:fit-content;white-space:pre-wrap;overflow-wrap:anywhere}.bub.me{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;margin-inline-start:auto;background:#00C9B7;color:#101C2C}.bub small{display:block;opacity:.7}
 </style><script>
 {const panel=$("chat"),nav=$("nav"),n3=el("button","Messages / الرسائل",nav);nav.insertBefore(n3,$("n2"));n3.id="n3";
 let current=null,timer=null,ticket=0;
@@ -145,9 +145,11 @@ async function list(){const t=ticket,q=await db.from("offers").select("id,amount
 if(!q.data.length)el("p","Aucune conversation. Elle commence après une offre. / لا توجد محادثات",panel);
 for(const o of q.data)el("button",title(o),panel,"c").onclick=()=>open(o.id,title(o))}
 function open(id,name){tab("n3");const t=ticket,who=uid;current=id;panel.textContent="";el("button","← Retour / رجوع",panel).onclick=()=>{tab("n3");list()};el("h2",name,panel);
-const box=el("div","",panel,"u"),input=field(panel,"Message / رسالة"),send=el("button","Envoyer / أرسل",panel,"s");let last="";
-async function refresh(){if(t!==ticket||uid!==who)return clearInterval(timer);if(document.hidden)return;const q=await db.from("messages").select("*").eq("offer_id",id).order("id",{ascending:false}).limit(100);if(t!==ticket||q.error)return;const key=q.data.length?q.data[0].id:0;if(key===last)return;last=key;box.textContent="";
-for(const m of q.data.slice().reverse()){const b=el("div",m.body,box,"bub"+(m.sender==uid?" me":""));el("small",new Date(m.created_at).toLocaleTimeString("fr-MA",{hour:"2-digit",minute:"2-digit"}),b)}send.scrollIntoView({block:"nearest"})}
+const box=el("div","",panel,"u"),input=field(panel,"Message / رسالة"),send=el("button","Envoyer / أرسل",panel,"s");let last=null;
+async function refresh(){if(t!==ticket||uid!==who)return clearInterval(timer);if(document.hidden)return;const q=await db.from("messages").select("*").eq("offer_id",id).order("id",{ascending:false}).limit(100);if(t!==ticket||q.error)return;const key=q.data.map(m=>m.id).join();if(key===last)return;last=key;box.textContent="";
+for(const m of q.data.slice().reverse()){const b=el("div",m.body,box,"bub"+(m.sender==uid?" me":""));el("small",new Date(m.created_at).toLocaleTimeString("fr-MA",{hour:"2-digit",minute:"2-digit"}),b);
+if(m.sender==uid){let hold;const stop=()=>clearTimeout(hold);const ask=async()=>{stop();if(!confirm("Supprimer ce message ? / حذف هذه الرسالة؟"))return;const x=await db.from("messages").delete().eq("id",m.id).select();if(x.error||!x.data.length)return say(x.error?x.error.message:"Suppression impossible / تعذر الحذف");last=null;refresh()};
+b.onpointerdown=()=>{stop();hold=setTimeout(ask,600)};b.onpointerup=b.onpointercancel=b.onpointerleave=b.onpointermove=e=>{if(e.type!="pointermove"||Math.abs(e.movementY)>4)stop()};b.oncontextmenu=e=>e.preventDefault()}}send.scrollIntoView({block:"nearest"})}
 send.onclick=async()=>{const body=input.value.trim();if(!body)return;send.disabled=true;const x=await db.from("messages").insert({offer_id:id,body});send.disabled=false;if(x.error)return say(x.error.message);input.value="";refresh()};
 refresh();timer=setInterval(refresh,5000)}
 chat=(k,o)=>{el("button","💬 Messages / الرسائل",k).onclick=()=>open(o.id,o.amount+" DH")};
