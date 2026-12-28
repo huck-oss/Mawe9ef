@@ -269,4 +269,21 @@ s.onchange=()=>{const other=s.value=="__";input.classList.toggle("citymanual",!o
 if(input.closest("#app"))s.classList.add("hm");
 const v=input.value.trim(),known=CITIES.some(c=>c[0]==v);s.value=known?v:v?"__":"";input.classList.toggle("citymanual",known||!v)}
 const previous=load;load=async function(){await previous();if(role=="pro")picker($("pcity"));const city=document.querySelector("#app.cl>input:not([type])");if(city&&!city.citySelect)picker(city)}}
+</script><script>
+{const JOBS=[["Plombier","سباك"],["Électricien","كهربائي"],["Menuisier","نجار"],["Peintre","صباغ"],["Maçon","بناء"],["Jardinier","بستاني"],["Climatisation","تكييف"]];
+const clean=t=>String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+const input=$("trade"),pick=document.createElement("select");pick.setAttribute("aria-label","Métier");
+const add=(label,value)=>{const o=document.createElement("option");o.value=value;o.textContent=label;pick.append(o)};
+add("Choisir le métier / اختر المهنة","");for(const[f,a]of JOBS)add(f+" / "+a,f);add("Autre (écrire) / أخرى","__");input.before(pick);
+pick.onchange=()=>{const other=pick.value=="__";input.classList.toggle("citymanual",!other);input.value=other?"":pick.value;if(other)input.focus()};
+let mineOnly=true;
+function filter(){const box=$("app"),cards=[...box.querySelectorAll(":scope>.c")],job=JOBS.find(j=>clean(j[0])==clean(me.trade));
+const names=job?job.map(clean):[clean(me.trade)];if(!me.trade||!me.city||!cards.length)return;
+let hidden=0;const bar=document.createElement("div");bar.className="chips";cards[0].before(bar);
+const apply=()=>{hidden=0;for(const c of cards){const t=clean(c.querySelector("b").textContent),match=names.some(n=>t.startsWith(n))&&t.includes("("+clean(me.city)+")"),engaged=!!c.querySelector("hr");const hide=mineOnly&&!match&&!engaged;c.classList.toggle("citymanual",hide);if(hide)hidden++}
+[...bar.children].forEach((b,i)=>b.classList.toggle("on",(i==0)==mineOnly));note.textContent=mineOnly&&hidden==cards.length?"Aucune demande pour vous / لا توجد طلبات لك":""};
+el("button","Pour moi / لي",bar).onclick=()=>{mineOnly=true;apply()};el("button","Tout / الكل",bar).onclick=()=>{mineOnly=false;apply()};
+const note=el("p","",box);bar.after(note);apply()}
+const previous=load;load=async function(){await previous();if(role!="pro")return;const known=JOBS.find(j=>clean(j[0])==clean(input.value));pick.value=known?known[0]:input.value?"__":"";input.classList.toggle("citymanual",!!known||!input.value);
+if(!$("app").querySelector(":scope>.chips"))filter()}}
 </script></body></html>
