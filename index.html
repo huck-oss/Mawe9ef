@@ -36,7 +36,7 @@ $("t1").onclick=()=>pick("t1","t2",{el:$("out"),name:"reg"},false);$("t2").oncli
 $("n1").onclick=()=>pick("n1","n2",{el:document.body,name:"prof"},false);$("n2").onclick=()=>pick("n2","n1",{el:document.body,name:"prof"},true);
 addEventListener("offline",()=>say("fetch"));addEventListener("unhandledrejection",()=>say("Une erreur est survenue. Actualisez la page."));
 function el(tag,text,parent,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
-async function act(q){say("…");const{error}=await q;if(error)return say(error.message);say("✓ OK");load()}
+let busy=false;async function act(q){if(busy)return;busy=true;say("…");try{const{error}=await q;if(error)say(error.message);else{say("✓ OK");await load()}}catch(e){say("fetch")}finally{busy=false}}
 function field(p,ph,type){const i=el(type=="area"?"textarea":"input","",p);i.placeholder=ph;if(type=="number")i.type=type;return i}
 function money(p,label,fn){const i=field(p,"DH","number");el("button",label,p,"s").onclick=()=>{const a=Math.round(+i.value);a>=20?fn(a):say("Minimum 20 DH")}}
 function job(k,r,o){el("b",["Réservé / محجوز","Travail commencé / بدأ العمل","Terminé par le pro / أنهى الحرفي","Confirmé / تم التأكيد","Litige / نزاع"][r.job],k);
@@ -223,4 +223,27 @@ let filled=null;const previous=load;load=async function(){if(role=="pro"&&filled
 save.onclick=async()=>{save.disabled=true;say("…");try{const d={bio:bio.value.trim(),tarif:tarif.value.trim()};
 if(files.files.length){d.gallery=[];for(const f of [...files.files].slice(0,4)){const n=uid+"/"+crypto.randomUUID()+".jpg",up=await db.storage.from("photos").upload(n,await shrink(f),{contentType:"image/jpeg"});if(up.error)throw up.error;d.gallery.push(n)}}
 const r=await db.from("profiles").update(d).eq("id",uid);if(r.error)throw r.error;Object.assign(me,d);files.value="";say("✓ OK")}catch(e){say(e.message||"Erreur")}save.disabled=false}}
+</script><style>
+:root{--bg:#F5F7FA;--card:#fff;--ink:#101C2C;--soft:#64748b;--line:#e2e8f0;--tq:#00C9B7;--or:#FF9F43}
+@media(prefers-color-scheme:dark){:root{--bg:#101C2C;--card:#192a40;--ink:#F5F7FA;--soft:#a7b4c5;--line:#2c4160}}
+body{background:var(--bg)!important;color:var(--ink)}h2{font-size:1.2rem;letter-spacing:-.01em;margin:1.4rem 0 .7rem}
+#app input,#app textarea,#app select,#in input,#in textarea,#out input,#out select,#chat input{background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:14px;min-height:52px}
+input:focus,textarea:focus{border-color:var(--tq);outline:0}
+button{border-radius:14px;min-height:50px;transition:transform .1s}button:active{transform:scale(.97)}
+button.ghost{background:transparent!important;color:var(--ink)!important;border:1.5px solid var(--line)!important}
+button.danger{background:transparent!important;color:#e5484d!important;border:1.5px solid #e5484d66!important}
+#app .c,#chat button.c{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:1.1rem;margin:0 0 1rem;box-shadow:0 4px 16px #101c2c12}
+#chat button.c{width:100%;color:var(--ink);text-align:start}
+.c>b:first-child{display:block;font-size:1.15rem;margin-bottom:.3rem}.c p{margin:.4rem 0}.c hr{border:0;border-top:1px solid var(--line);margin:1rem 0 .6rem}
+.c hr+b{display:block;font-size:1.7rem;color:var(--tq)}.c button{width:100%;margin:.3rem 0}.c input{width:100%}
+#msg:not(:empty){position:fixed;top:calc(.6rem + env(safe-area-inset-top,0px));left:1rem;right:1rem;z-index:2000;margin:0;background:#101C2C!important;color:#fff!important;border:1px solid var(--tq);box-shadow:0 8px 24px #0004;text-align:center}
+#in:not([hidden])~#nav{background:var(--card);border-top:1px solid var(--line);gap:.2rem}
+#nav button{border:0!important;background:transparent!important;color:var(--soft)!important;font-size:.75rem;padding:.2rem;line-height:1.2}
+#nav button::before{display:block;font-size:1.3rem}#n1::before{content:"🏠"}#n4::before{content:"📋"}#n3::before{content:"💬"}#n2::before{content:"👤"}
+#nav button.on{color:var(--ink)!important;background:#00C9B722!important}
+#app>.map+h2{background:var(--card)!important;box-shadow:0 -6px 16px #0002}
+</style><script>
+{const paint=()=>{for(const b of document.querySelectorAll("#app button,#in button,#chat button")){const t=b.textContent;
+if(/Refuser|Annuler|Signaler|déconnecter|رفض|إلغاء|خروج/.test(t))b.classList.add("danger");else if(/Actualiser|Messages|profil|Retour|Ma position|تحديث|الرسائل|موقعي/.test(t)&&!b.closest("#nav,.chips")&&!b.classList.contains("c"))b.classList.add("ghost")}};
+new MutationObserver(paint).observe(document.body,{subtree:true,childList:true});paint()}
 </script></body></html>
