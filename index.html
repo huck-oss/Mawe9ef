@@ -260,4 +260,13 @@ body.msgs #chat:has(>.u){display:grid;grid-template-columns:1fr auto;grid-templa
 load=function(){if(running){again=true;return running}
 return running=(async()=>{const box=$("app");try{do{again=false;box.classList.add("busy");await inner()}while(again)}catch(e){say("Une erreur est survenue. Actualisez la page.")}finally{box.classList.remove("busy");running=null}})()};
 db.auth.onAuthStateChange(e=>{if(e=="SIGNED_OUT"){document.body.classList.remove("home","mine","msgs","prof");$("app").textContent="";role="";if(map){map.remove();map=null}}})}
+</script><style>.citymanual{display:none!important}</style><script>
+{const CITIES=[["Casablanca","الدار البيضاء"],["Rabat","الرباط"],["Salé","سلا"],["Témara","تمارة"],["Kénitra","القنيطرة"],["Fès","فاس"],["Meknès","مكناس"],["Marrakech","مراكش"],["Tanger","طنجة"],["Tétouan","تطوان"],["Agadir","أكادير"],["Oujda","وجدة"],["Nador","الناظور"],["Al Hoceïma","الحسيمة"],["Mohammedia","المحمدية"],["El Jadida","الجديدة"],["Safi","آسفي"],["Essaouira","الصويرة"],["Béni Mellal","بني ملال"],["Khouribga","خريبكة"],["Settat","سطات"],["Berrechid","برشيد"],["Khémisset","الخميسات"],["Taza","تازة"],["Larache","العرائش"],["Ksar El Kébir","القصر الكبير"],["Errachidia","الرشيدية"],["Ouarzazate","ورزازات"],["Guelmim","كلميم"],["Laâyoune","العيون"],["Dakhla","الداخلة"]];
+function picker(input){let s=input.citySelect;if(!s){s=input.citySelect=document.createElement("select");s.setAttribute("aria-label","Ville");
+const add=(label,value)=>{const o=document.createElement("option");o.value=value;o.textContent=label;s.append(o)};
+add("Choisir la ville / اختر المدينة","");for(const[f,a]of CITIES)add(f+" / "+a,f);add("Autre (écrire) / أخرى","__");input.before(s);
+s.onchange=()=>{const other=s.value=="__";input.classList.toggle("citymanual",!other);input.value=other?"":s.value;if(other)input.focus()}}
+if(input.closest("#app"))s.classList.add("hm");
+const v=input.value.trim(),known=CITIES.some(c=>c[0]==v);s.value=known?v:v?"__":"";input.classList.toggle("citymanual",known||!v)}
+const previous=load;load=async function(){await previous();if(role=="pro")picker($("pcity"));const city=document.querySelector("#app.cl>input:not([type])");if(city&&!city.citySelect)picker(city)}}
 </script></body></html>
