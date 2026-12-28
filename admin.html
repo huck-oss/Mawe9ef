@@ -9,18 +9,24 @@ button{font-weight:700;margin:.3rem .3rem 0 0}.p,nav .on{background:#00C9B7;colo
 <header>Ma.Wa9ef · Admin</header><nav id="nav"></nav><p id="msg" role="status">Chargement…</p><div id="box"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
-const db=supabase.createClient("https://njiynoivworpdmrmornk.supabase.co","sb_publishable_bxKyIB4_6fM0el4p7EzfPQ_M1MVT-SN");
+const db=supabase.createClient("https://njiynoivworpdmrmornk.supabase.co","sb_publishable_bxKyIB4_6fM0el4p7EzfPQ_M1MVT-SN",{auth:{storageKey:"mawa9ef-admin"}});
 const $=i=>document.getElementById(i),box=$("box"),say=t=>$("msg").textContent=t;
 function el(tag,text,p,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;p.append(e);return e}
 let extra=null,data,pros=[],tab="Résumé",busy=false;
 async function run(name,args){if(busy)return;busy=true;say("…");const{error}=await db.rpc(name,args);busy=false;if(error)return say(error.message);await load()}
 const act=(action,d)=>run("admin_do",{action,d});
 async function load(){const a=await db.rpc("admin_data"),b=await db.rpc("admin_pros");
-if(a.error||b.error){box.textContent="";$("nav").textContent="";say("Accès refusé ou connexion impossible. Connectez-vous avec le compte administrateur.");el("button","Aller à la connexion",box,"p").onclick=()=>location.href="./";return}
+if(a.error||b.error){login();return}
 data=a.data;pros=b.data;say("");const x=await db.rpc("admin_stats");extra=x.error?null:x.data;if(x.error)say("Statistiques indisponibles : exécutez 14_stats_admin.sql");draw()}
+function login(){box.textContent="";$("nav").textContent="";say("");const f=el("form","",box,"c");el("b","Connexion administrateur",f);
+const email=el("input","",f),pass=el("input","",f);email.type="email";email.placeholder="E-mail";email.autocomplete="username";pass.type="password";pass.placeholder="Mot de passe";pass.autocomplete="current-password";
+const go=el("button","Se connecter",f,"p");go.type="submit";
+f.onsubmit=async e=>{e.preventDefault();go.disabled=true;say("…");const{error}=await db.auth.signInWithPassword({email:email.value.trim(),password:pass.value});if(error){go.disabled=false;return say("E-mail ou mot de passe incorrect, ou connexion impossible")}
+const test=await db.rpc("admin_data");if(test.error){await db.auth.signOut({scope:"local"});go.disabled=false;return say("Ce compte n’est pas administrateur")}await load()}}
+async function logout(){await db.auth.signOut({scope:"local"});data=extra=null;pros=[];login()}
 function draw(){const nav=$("nav"),waiting=pros.filter(p=>!p.verified).length;nav.textContent="";box.textContent="";
 for(const n of ["Résumé","Statistiques","Demandes","Artisans","Clients","Litiges","Réglages","Journal"]){const t=n=="Artisans"&&waiting?n+" ("+waiting+")":n=="Litiges"&&data.disputes.length?n+" ("+data.disputes.length+")":n;el("button",t,nav,tab==n?"on":"").onclick=()=>{tab=n;draw()}}
-if(tab=="Résumé"){const g=el("div","",box,"g"),s=data.stats;for(const[label,v]of[["Clients",s.clients],["Artisans",s.pros],["À vérifier",waiting],["Demandes",s.demandes],["Commissions dues (DH)",s.commissions_dues],["Réglées (DH)",s.commissions_reglees]]){const c=el("div","",g,"c");el("div",v,c,"n");el("div",label,c)}el("button","Actualiser",box).onclick=load}
+if(tab=="Résumé"){const g=el("div","",box,"g"),s=data.stats;for(const[label,v]of[["Clients",s.clients],["Artisans",s.pros],["À vérifier",waiting],["Demandes",s.demandes],["Commissions dues (DH)",s.commissions_dues],["Réglées (DH)",s.commissions_reglees]]){const c=el("div","",g,"c");el("div",v,c,"n");el("div",label,c)}el("button","Actualiser",box).onclick=load;el("button","Se déconnecter",box,"d").onclick=logout}
 if(tab=="Artisans"||tab=="Clients"){const search=el("input","",box);search.placeholder="Rechercher nom, ville, téléphone";const list=el("div","",box);
 const all=tab=="Artisans"?pros:data.users.filter(u=>u.role=="client");
 const show=()=>{list.textContent="";const q=search.value.toLowerCase();for(const p of all){if(![p.full_name,p.city,p.trade,p.phone].join(" ").toLowerCase().includes(q))continue;account(list,p)}if(!list.children.length)el("p","Aucun résultat",list)};search.oninput=show;show()}
