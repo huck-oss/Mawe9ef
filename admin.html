@@ -1,27 +1,51 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Admin Ma.Wa9ef</title>
-<style>:root{color-scheme:light dark}body{max-width:32rem;margin:auto;padding:1rem;font:16px/1.5 system-ui,sans-serif}button{font:inherit;min-height:44px;margin:.3rem .3rem 0 0;padding:.4rem .9rem;border:0;border-radius:10px;background:#00C9B7;color:#101C2C;font-weight:700}.c{border:1px solid #8895a8;border-radius:14px;padding:.8rem;margin:.6rem 0}#msg{position:sticky;top:0;background:Canvas}</style></head><body>
-<h1>Admin Ma.Wa9ef</h1><p id="msg" role="status">Chargement…</p><div id="box"></div>
+<style>:root{--bg:#F5F7FA;--card:#fff;--ink:#101C2C;--line:#e2e8f0}@media(prefers-color-scheme:dark){:root{--bg:#101C2C;--card:#192a40;--ink:#F5F7FA;--line:#2c4160}}
+*{box-sizing:border-box}body{max-width:34rem;margin:auto;padding:0 1rem 2rem;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:#101C2C;color:#fff;margin:0 -1rem;padding:1rem;font-weight:800;font-size:1.3rem}
+nav{display:flex;gap:.3rem;overflow-x:auto;padding:.6rem 0;position:sticky;top:0;background:var(--bg)}
+button,input{font:inherit;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:.4rem .9rem}input{width:100%;margin:.3rem 0}
+button{font-weight:700;margin:.3rem .3rem 0 0}.p,nav .on{background:#00C9B7;color:#101C2C;border-color:#00C9B7}.d{color:#e5484d}nav button{flex:none;margin:0}
+.c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:1rem;margin:.6rem 0}.g{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.g .c{margin:0}.n{font-size:1.7rem;font-weight:800}#msg{color:#e5484d}</style></head><body>
+<header>Ma.Wa9ef · Admin</header><nav id="nav"></nav><p id="msg" role="status">Chargement…</p><div id="box"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
 const db=supabase.createClient("https://njiynoivworpdmrmornk.supabase.co","sb_publishable_bxKyIB4_6fM0el4p7EzfPQ_M1MVT-SN");
-const box=document.getElementById("box"),say=t=>document.getElementById("msg").textContent=t;
+const $=i=>document.getElementById(i),box=$("box"),say=t=>$("msg").textContent=t;
 function el(tag,text,p,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;p.append(e);return e}
-async function act(action,d){const{error}=await db.rpc("admin_do",{action,d});if(error)return say(error.message);load()}
-async function load(){const{data,error}=await db.rpc("admin_data");box.textContent="";
-if(error){say("Accès refusé. Connectez-vous d’abord avec le compte administrateur.");el("button","Aller à la connexion",box).onclick=()=>location.href="./";return}
-say("");el("button","Actualiser",box).onclick=load;
-el("h2","Statistiques",box);for(const[k,v]of Object.entries(data.stats))el("div",k.replace("_"," ")+" : "+v,box);
-const s=data.settings;el("h2","Réglages",box);el("div","Commission "+s.rate+" %, plafond "+s.ceiling+" DH",box);
-el("button","Modifier",box).onclick=()=>{const rate=prompt("Taux en %",s.rate),ceiling=rate&&prompt("Plafond en DH",s.ceiling);if(ceiling)act("settings",{rate,ceiling})};
-el("h2","Litiges",box);if(!data.disputes.length)el("div","Aucun",box);
-for(const r of data.disputes){const k=el("div",r.category+" ("+r.city+") "+r.amount+" DH : "+r.description,box,"c");
-el("button","Travail validé",k).onclick=()=>confirm("Valider et créer la commission ?")&&act("dispute",{id:r.id,done:true});
-el("button","Renvoyer au client",k).onclick=()=>act("dispute",{id:r.id,done:false})}
-el("h2","Professionnels à vérifier",box);const pros=await db.rpc("admin_pros");if(pros.error)say(pros.error.message);
-for(const p of pros.data||[]){const k=el("div","",box,"c");el("b",p.full_name+(p.verified?" ✓":""),k);el("div",(p.trade||"métier manquant")+", "+(p.city||"ville manquante")+", "+(p.phone||"téléphone manquant"),k);
-el("button",p.verified?"Retirer la validation":"Valider",k).onclick=async()=>{if(!confirm("Confirmer ?"))return;const x=await db.rpc("admin_verify",{p:p.id,v:!p.verified});x.error?say(x.error.message):load()}}
-el("h2","Comptes",box);for(const u of data.users){const k=el("div","",box,"c");el("b",u.full_name||"Sans nom",k);el("div",u.role+" "+u.phone+(u.suspended?" (suspendu)":""),k);
-el("button",u.suspended?"Réactiver":"Suspendre",k).onclick=()=>confirm("Confirmer ?")&&act("suspend",{id:u.id,value:!u.suspended});
-if(Number(u.due)>0){el("div","Doit "+u.due+" DH",k);el("button","Marquer réglé",k).onclick=()=>{const reference=prompt("Référence du paiement reçu");if(reference)act("settle",{id:u.id,reference})}}}}
+let extra=null,data,pros=[],tab="Résumé",busy=false;
+async function run(name,args){if(busy)return;busy=true;say("…");const{error}=await db.rpc(name,args);busy=false;if(error)return say(error.message);await load()}
+const act=(action,d)=>run("admin_do",{action,d});
+async function load(){const a=await db.rpc("admin_data"),b=await db.rpc("admin_pros");
+if(a.error||b.error){box.textContent="";$("nav").textContent="";say("Accès refusé ou connexion impossible. Connectez-vous avec le compte administrateur.");el("button","Aller à la connexion",box,"p").onclick=()=>location.href="./";return}
+data=a.data;pros=b.data;say("");const x=await db.rpc("admin_stats");extra=x.error?null:x.data;if(x.error)say("Statistiques indisponibles : exécutez 14_stats_admin.sql");draw()}
+function draw(){const nav=$("nav"),waiting=pros.filter(p=>!p.verified).length;nav.textContent="";box.textContent="";
+for(const n of ["Résumé","Statistiques","Demandes","Artisans","Clients","Litiges","Réglages","Journal"]){const t=n=="Artisans"&&waiting?n+" ("+waiting+")":n=="Litiges"&&data.disputes.length?n+" ("+data.disputes.length+")":n;el("button",t,nav,tab==n?"on":"").onclick=()=>{tab=n;draw()}}
+if(tab=="Résumé"){const g=el("div","",box,"g"),s=data.stats;for(const[label,v]of[["Clients",s.clients],["Artisans",s.pros],["À vérifier",waiting],["Demandes",s.demandes],["Commissions dues (DH)",s.commissions_dues],["Réglées (DH)",s.commissions_reglees]]){const c=el("div","",g,"c");el("div",v,c,"n");el("div",label,c)}el("button","Actualiser",box).onclick=load}
+if(tab=="Artisans"||tab=="Clients"){const search=el("input","",box);search.placeholder="Rechercher nom, ville, téléphone";const list=el("div","",box);
+const all=tab=="Artisans"?pros:data.users.filter(u=>u.role=="client");
+const show=()=>{list.textContent="";const q=search.value.toLowerCase();for(const p of all){if(![p.full_name,p.city,p.trade,p.phone].join(" ").toLowerCase().includes(q))continue;account(list,p)}if(!list.children.length)el("p","Aucun résultat",list)};search.oninput=show;show()}
+if(["Statistiques","Demandes","Journal"].includes(tab)&&!extra)el("p","Données indisponibles",box);
+else if(tab=="Statistiques"){const g=el("div","",box,"g"),x=extra,pct=n=>x.total?Math.round(100*n/x.total)+" %":"0 %";for(const[label,v]of[["Demandes (7 jours)",x.semaine],["Taux d’accord",pct(x.accords)],["Travaux confirmés",x.confirmes],["Taux d’annulation",pct(x.annules)],["Volume confirmé (DH)",x.volume],["Note moyenne",x.note+"/5"]]){const c=el("div","",g,"c");el("div",v,c,"n");el("div",label,c)}
+for(const[title,rows]of[["Métiers demandés",x.metiers],["Villes",x.villes]]){const c=el("div","",box,"c");el("b",title,c);const max=Math.max(1,...rows.map(r=>r.n));for(const r of rows){el("div",r.nom+" : "+r.n,c);const bar=el("div","",c);bar.style.cssText="height:8px;border-radius:4px;background:#00C9B7;width:"+100*r.n/max+"%"}}}
+else if(tab=="Demandes"){const state=r=>r.status=="cancelled"?"Annulée":r.status=="open"?"Ouverte":["Réservée","Commencée","À confirmer","Terminée","Litige"][r.job];
+el("button","⬇️ Exporter (Excel / CSV)",box,"p").onclick=()=>csv(extra.demandes.map(r=>[r.id,r.created_at.slice(0,10),r.metier,r.city,r.price,state(r),r.offres,r.client,r.phone]));
+const search=el("input","",box);search.placeholder="Rechercher métier, ville, client, statut";const list=el("div","",box);
+const show=()=>{list.textContent="";const q=search.value.toLowerCase();for(const r of extra.demandes){const line=[r.metier,r.city,r.client,state(r)].join(" ").toLowerCase();if(!line.includes(q))continue;const c=el("div","",list,"c");el("b","#"+r.id+" "+r.metier+" · "+r.city,c);el("div",state(r)+" · "+r.price+" DH · "+r.offres+" offre(s)",c);el("div",r.client+" "+r.phone+" · "+new Date(r.created_at).toLocaleDateString("fr-MA"),c)}};search.oninput=show;show()}
+else if(tab=="Journal"){const names={suspend:"Suspension / réactivation",settle:"Commission réglée",settings:"Réglages modifiés",dispute:"Litige traité",verify:"Validation artisan"};if(!extra.journal.length)el("p","Aucune action",box);
+for(const l of extra.journal){const c=el("div","",box,"c"),u=data.users.find(u=>u.id==l.detail.id);el("b",names[l.action]||l.action,c);el("div",new Date(l.at).toLocaleString("fr-MA")+(u?" · "+u.full_name:"")+(l.detail.reference?" · réf. "+l.detail.reference:""),c)}}
+if(tab=="Litiges"){if(!data.disputes.length)el("p","Aucun litige",box);for(const r of data.disputes){const c=el("div","",box,"c");el("b",r.category+" ("+r.city+") · "+r.amount+" DH",c);el("p",r.description,c);
+el("button","Travail validé",c,"p").onclick=()=>confirm("Valider et créer la commission ?")&&act("dispute",{id:r.id,done:true});el("button","Renvoyer au client",c).onclick=()=>act("dispute",{id:r.id,done:false})}}
+if(tab=="Réglages"){const c=el("div","",box,"c"),s=data.settings;const field=(label,v)=>{el("div",label,c);const i=el("input","",c);i.type="number";i.value=v;return i},rate=field("Commission (%)",s.rate),cap=field("Plafond de dette (DH)",s.ceiling);
+el("button","Enregistrer",c,"p").onclick=()=>{if(rate.value===""||cap.value==="")return say("Remplissez les deux champs");confirm("Appliquer ces réglages ?")&&act("settings",{rate:rate.value,ceiling:cap.value})}}}
+function csv(rows){const head=["N","Date","Métier","Ville","Prix","Statut","Offres","Client","Téléphone"];
+const safe=v=>'"'+String(v??"").replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"';
+const text="\ufeff"+[head,...rows].map(r=>r.map(safe).join(";")).join("\r\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/csv"}));a.download="mawa9ef-demandes.csv";a.click()}
+function account(list,p){const u=data.users.find(x=>x.id==p.id)||p,c=el("div","",list,"c"),isPro=u.role=="pro";
+el("b",(p.full_name||"Sans nom")+(isPro&&p.verified?" ✓":"")+(u.suspended?" · suspendu":""),c);
+if(isPro)el("div",(p.trade||"métier manquant")+" · "+(p.city||"ville manquante"),c);
+if(p.phone){const a=el("a",p.phone,c);a.href="tel:"+p.phone;a.style.color="inherit"}else el("div","Téléphone manquant",c);el("div","",c);
+if(isPro)el("button",p.verified?"Retirer la validation":"Valider",c,p.verified?"":"p").onclick=()=>confirm("Confirmer ?")&&run("admin_verify",{p:p.id,v:!p.verified});
+el("button",u.suspended?"Réactiver":"Suspendre",c,"d").onclick=()=>confirm("Confirmer ?")&&act("suspend",{id:u.id,value:!u.suspended});
+if(Number(u.due)>0){el("p","Doit "+u.due+" DH",c);const ref=el("input","",c);ref.placeholder="Référence du paiement reçu";el("button","Marquer réglé",c).onclick=()=>{if(!ref.value.trim())return say("Référence obligatoire");confirm("Argent bien reçu ?")&&act("settle",{id:u.id,reference:ref.value.trim()})}}}
 load();
 </script></body></html>
