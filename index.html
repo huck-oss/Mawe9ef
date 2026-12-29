@@ -293,4 +293,12 @@ b=document.createElement("button");b.className="histbtn ghost"+(box.classList.co
 </script><style>
 #msg:not(:empty){top:auto!important;bottom:calc(5.8rem + env(safe-area-inset-bottom,0px));left:50%!important;right:auto!important;transform:translateX(-50%);width:max-content;max-width:88vw;padding:.55rem 1.1rem!important;border:0!important;border-radius:999px!important;background:#101c2ce6!important;font-size:.9rem;box-shadow:0 6px 20px #0003!important;pointer-events:none;transition:opacity .3s,transform .3s;animation:toast .3s ease}
 #msg.out{opacity:0;transform:translate(-50%,8px)}@keyframes toast{from{opacity:0;transform:translate(-50%,12px)}}
-</style></body></html>
+</style><style>#proz[hidden]~details{display:none}details{margin:1rem 0;border:1px solid var(--line);border-radius:18px;padding:.8rem;background:var(--card)}summary{font-weight:700;cursor:pointer;padding:.3rem 0}</style><script>
+{const bio=document.querySelector("#proz textarea"),d=document.createElement("details");el("summary","Ma présentation et mes photos / تعريفي وصوري",d);
+const moved=[];for(let n=bio;n;n=n.nextElementSibling)moved.push(n);d.append(...moved);$("save").after(d);$("save").textContent="Enregistrer mes informations / حفظ معلوماتي"}
+</script><style>#who{display:flex;align-items:center;gap:.8rem;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:1rem;overflow-wrap:anywhere}#who::before{content:attr(data-i);flex:none;width:48px;height:48px;border-radius:50%;background:#00C9B7;color:#101C2C;display:grid;place-items:center;font-size:1.4rem;font-weight:800}
+#in .lab{display:block;font-size:.8rem;font-weight:700;color:var(--soft);margin:.8rem .3rem 0}#in>button{width:100%}#logout{margin-top:1.5rem}</style><script>
+{const lab=(id,text)=>{const l=document.createElement("label");l.className="lab";l.htmlFor=id;l.textContent=text;$(id).before(l)};
+lab("pname","Nom complet / الاسم الكامل");lab("phone","Téléphone / الهاتف");
+const who=$("who"),initial=()=>who.dataset.i=(who.textContent.trim()[0]||"?").toUpperCase();new MutationObserver(initial).observe(who,{childList:true,characterData:true,subtree:true});initial()}
+</script></body></html>
