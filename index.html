@@ -28,7 +28,7 @@ h2{font-size:1.15rem;margin:1.5rem 0 .6rem}input,select,textarea{background:Fiel
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
 const db=supabase.createClient("https://njiynoivworpdmrmornk.supabase.co","sb_publishable_bxKyIB4_6fM0el4p7EzfPQ_M1MVT-SN");
-const $=id=>document.getElementById(id),say=t=>{$("msg").textContent=nice(t);clearTimeout(window.mt);if(t!=="…")window.mt=setTimeout(()=>$("msg").textContent="",5000)},v=id=>$(id).value.trim(),here=location.origin+location.pathname;
+const $=id=>document.getElementById(id),say=t=>{$("msg").textContent=nice(t);clearTimeout(window.mt);const m=$("msg"),ok=t.startsWith("✓");m.classList.remove("out");if(t!=="…")window.mt=setTimeout(()=>{m.classList.add("out");window.mt=setTimeout(()=>{m.textContent="";m.classList.remove("out")},300)},ok?1500:4500)},v=id=>$(id).value.trim(),here=location.origin+location.pathname;
 let uid=null,role="",seq=0;
 function nice(t){const m=[["Invalid login","E-mail ou mot de passe incorrect / معلومات خاطئة"],["not confirmed","Confirmez d’abord votre e-mail / أكد بريدك"],["rate limit","Trop d’essais, réessayez plus tard / حاول لاحقا"],["already registered","Ce compte existe déjà / الحساب موجود"],["fetch","Pas de connexion internet / لا يوجد اتصال"]].find(x=>t.includes(x[0]));return m?m[1]:t}
 function pick(a,b,cls,on){$(a).classList.add("on");$(b).classList.remove("on");if(cls)cls.el.classList.toggle(cls.name,on)}
@@ -36,7 +36,7 @@ $("t1").onclick=()=>pick("t1","t2",{el:$("out"),name:"reg"},false);$("t2").oncli
 $("n1").onclick=()=>pick("n1","n2",{el:document.body,name:"prof"},false);$("n2").onclick=()=>pick("n2","n1",{el:document.body,name:"prof"},true);
 addEventListener("offline",()=>say("fetch"));addEventListener("unhandledrejection",()=>say("Une erreur est survenue. Actualisez la page."));
 function el(tag,text,parent,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
-let busy=false;async function act(q){if(busy)return;busy=true;say("…");try{const{error}=await q;if(error)say(error.message);else{say("✓ OK");await load()}}catch(e){say("fetch")}finally{busy=false}}
+let busy=false;async function act(q){if(busy)return;busy=true;say("…");try{const{error}=await q;if(error)say(error.message);else{say("✓ C’est fait / تم");await load()}}catch(e){say("fetch")}finally{busy=false}}
 function field(p,ph,type){const i=el(type=="area"?"textarea":"input","",p);i.placeholder=ph;if(type=="number")i.type=type;return i}
 function money(p,label,fn){const i=field(p,"DH","number");el("button",label,p,"s").onclick=()=>{const a=Math.round(+i.value);a>=20?fn(a):say("Minimum 20 DH")}}
 function job(k,r,o){el("b",["Réservé / محجوز","Travail commencé / بدأ العمل","Terminé par le pro / أنهى الحرفي","Confirmé / تم التأكيد","Litige / نزاع"][r.job],k);
@@ -105,7 +105,7 @@ async function show(user){if(user&&user.id===uid)return;uid=user?user.id:null;$(
 const{data,error}=await db.from("profiles").select("*").eq("id",user.id).single();if(error)return say(error.message);
 $("who").textContent=user.email+" : "+(data.role=="pro"?"Professionnel / حرفي":"Client / زبون");$("pname").value=data.full_name;$("phone").value=data.phone;role=data.role;me=data;$("proz").hidden=role!="pro";$("trade").value=data.trade||"";$("pcity").value=data.city||"";$("vstat").textContent=data.verified?"✓ Compte vérifié / حساب موثق":"En attente de validation : remplissez nom, téléphone, métier et ville. / في انتظار التأكيد";load()}
 db.auth.onAuthStateChange((e,s)=>{if(e=="PASSWORD_RECOVERY")$("new").hidden=false;setTimeout(()=>show(s&&s.user),0)});
-function on(id,fn){$(id).onclick=async()=>{$(id).disabled=true;say("…");try{const{error}=await fn();say(error?error.message:"✓ OK")}catch(e){say(e.message)}$(id).disabled=false}}
+function on(id,fn){$(id).onclick=async()=>{$(id).disabled=true;say("…");try{const{error}=await fn();say(error?error.message:"✓ C’est fait / تم")}catch(e){say(e.message)}$(id).disabled=false}}
 on("login",()=>db.auth.signInWithPassword({email:v("email"),password:$("pass").value}));
 on("signup",async()=>{if($("pass").value.length<8||!v("email")||!v("name"))return{error:{message:"Remplissez l’e-mail, le nom et un mot de passe de 8 caractères."}};
 const r=await db.auth.signUp({email:v("email"),password:$("pass").value,options:{emailRedirectTo:here,data:{full_name:v("name"),role:v("role")}}});
@@ -223,7 +223,7 @@ bio.placeholder="Présentez votre travail / عرف بعملك";bio.maxLength=500
 let filled=null;const previous=load;load=async function(){if(role=="pro"&&filled!==uid){filled=uid;bio.value=me.bio||"";tarif.value=me.tarif||""}await previous()};
 save.onclick=async()=>{save.disabled=true;say("…");try{const d={bio:bio.value.trim(),tarif:tarif.value.trim()};
 if(files.files.length){d.gallery=[];for(const f of [...files.files].slice(0,4)){const n=uid+"/"+crypto.randomUUID()+".jpg",up=await db.storage.from("photos").upload(n,await shrink(f),{contentType:"image/jpeg"});if(up.error)throw up.error;d.gallery.push(n)}}
-const r=await db.from("profiles").update(d).eq("id",uid);if(r.error)throw r.error;Object.assign(me,d);files.value="";say("✓ OK")}catch(e){say(e.message||"Erreur")}save.disabled=false}}
+const r=await db.from("profiles").update(d).eq("id",uid);if(r.error)throw r.error;Object.assign(me,d);files.value="";say("✓ C’est fait / تم")}catch(e){say(e.message||"Erreur")}save.disabled=false}}
 </script><style>
 :root{--bg:#F5F7FA;--card:#fff;--ink:#101C2C;--soft:#64748b;--line:#e2e8f0;--tq:#00C9B7;--or:#FF9F43}
 @media(prefers-color-scheme:dark){:root{--bg:#101C2C;--card:#192a40;--ink:#F5F7FA;--soft:#a7b4c5;--line:#2c4160}}
@@ -290,4 +290,7 @@ if(!$("app").querySelector(":scope>.chips"))filter()}}
 </script><style>#app:not(.hist)>.c.done{display:none}</style><script>
 {const previous=load;load=async function(){await previous();const box=$("app"),n=box.querySelectorAll(":scope>.c.done").length,first=box.querySelector(":scope>.c");let b=box.querySelector(":scope>.histbtn");if(b)b.remove();if(!n||!first)return;
 b=document.createElement("button");b.className="histbtn ghost"+(box.classList.contains("cl")?" lst":"");const label=()=>b.textContent=box.classList.contains("hist")?"Masquer l’historique / إخفاء السجل":"🕘 Historique / السجل ("+n+")";label();b.onclick=()=>{box.classList.toggle("hist");label()};box.append(b)}}
-</script></body></html>
+</script><style>
+#msg:not(:empty){top:auto!important;bottom:calc(5.8rem + env(safe-area-inset-bottom,0px));left:50%!important;right:auto!important;transform:translateX(-50%);width:max-content;max-width:88vw;padding:.55rem 1.1rem!important;border:0!important;border-radius:999px!important;background:#101c2ce6!important;font-size:.9rem;box-shadow:0 6px 20px #0003!important;pointer-events:none;transition:opacity .3s,transform .3s;animation:toast .3s ease}
+#msg.out{opacity:0;transform:translate(-50%,8px)}@keyframes toast{from{opacity:0;transform:translate(-50%,12px)}}
+</style></body></html>
